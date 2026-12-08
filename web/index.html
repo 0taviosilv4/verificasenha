@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VerificaSenha — essa senha já vazou?</title>
+<meta name="description" content="Verifique de forma privada se uma senha já apareceu em vazamentos conhecidos. A senha nunca sai do seu navegador inteira — só um pedaço do hash é consultado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#11182B;
+    --ink-2:#1A2338;
+    --parchment:#F3EFE4;
+    --mist:#8891A3;
+    --teal:#2F6F6B;
+    --teal-soft:#1E4A47;
+    --amber:#D98A2B;
+    --amber-soft:#5A3A14;
+    --line: rgba(243,239,228,0.14);
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, var(--line) 27px, var(--line) 28px),
+      var(--ink);
+    color:var(--parchment);
+    font-family:'IBM Plex Mono', monospace;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    display:flex;
+    justify-content:center;
+    padding-left:20px;
+    padding-right:20px;
+  }
+  .wrap{
+    width:100%;
+    max-width:560px;
+    padding:64px 0 80px;
+  }
+  .eyebrow{
+    font-size:13px;
+    color:var(--mist);
+    letter-spacing:0.02em;
+    margin:0 0 10px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:clamp(28px, 5.5vw, 38px);
+    line-height:1.15;
+    margin:0 0 14px;
+    max-width:14ch;
+  }
+  p.lede{
+    color:var(--mist);
+    font-size:14.5px;
+    line-height:1.6;
+    max-width:46ch;
+    margin:0 0 36px;
+  }
+  .painel{
+    border:1px solid var(--line);
+    padding:28px;
+    background:var(--ink-2);
+  }
+  label{
+    display:block;
+    font-size:12.5px;
+    color:var(--mist);
+    margin-bottom:8px;
+  }
+  .campo{
+    display:flex;
+    gap:10px;
+  }
+  input[type="password"], input[type="text"]{
+    flex:1;
+    background:var(--ink);
+    border:1px solid var(--line);
+    color:var(--parchment);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:15px;
+    padding:12px 14px;
+    outline:none;
+  }
+  input:focus-visible, button:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:2px;
+  }
+  button{
+    background:var(--parchment);
+    color:var(--ink);
+    border:none;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:14px;
+    padding:0 20px;
+    cursor:pointer;
+    transition:transform .15s ease;
+  }
+  button:hover{ transform:translateY(-1px); }
+  button:disabled{ opacity:.55; cursor:default; transform:none; }
+
+  .forca{
+    margin-top:16px;
+    font-size:12.5px;
+    color:var(--mist);
+  }
+  .barra{
+    height:4px;
+    background:var(--line);
+    margin-top:6px;
+    overflow:hidden;
+  }
+  .barra > div{
+    height:100%;
+    width:0%;
+    background:var(--teal);
+    transition:width .3s ease, background .3s ease;
+  }
+
+  .resultado{
+    margin-top:28px;
+    display:none;
+    gap:20px;
+    align-items:center;
+  }
+  .resultado.mostrar{ display:flex; }
+  .selo{
+    flex:none;
+    width:84px;
+    height:84px;
+    border-radius:50%;
+    border:2px solid currentColor;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-family:'Fraunces', serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    transform:rotate(-6deg);
+  }
+  .selo.segura{ color:var(--teal); }
+  .selo.vazada{ color:var(--amber); }
+  .msg h2{
+    font-family:'Fraunces', serif;
+    font-weight:500;
+    font-size:19px;
+    margin:0 0 6px;
+  }
+  .msg p{
+    margin:0;
+    font-size:13.5px;
+    color:var(--mist);
+    line-height:1.6;
+  }
+
+  .rodape{
+    margin-top:44px;
+    border-top:1px solid var(--line);
+    padding-top:20px;
+    font-size:12px;
+    color:var(--mist);
+    line-height:1.7;
+  }
+  .rodape b{ color:var(--parchment); }
+  a{ color:var(--parchment); }
+
+  .carregando{ color:var(--mist); font-size:13px; margin-top:16px; display:none; }
+  .carregando.mostrar{ display:block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">VerificaSenha</p>
+  <h1>Essa senha já vazou?</h1>
+  <p class="lede">
+    Descubra se uma senha sua já apareceu em algum vazamento de dados conhecido.
+    A verificação roda no seu navegador: a senha inteira nunca é enviada pela rede.
+  </p>
+
+  <div class="painel">
+    <label for="senha">Digite a senha para checar</label>
+    <div class="campo">
+      <input type="password" id="senha" placeholder="•••••••••••" autocomplete="off">
+      <button id="btnChecar">Checar</button>
+    </div>
+
+    <div class="forca" id="forcaTexto"></div>
+    <div class="barra"><div id="forcaBarra"></div></div>
+
+    <p class="carregando" id="carregando">Consultando a base de vazamentos…</p>
+
+    <div class="resultado" id="resultado">
+      <div class="selo" id="selo"></div>
+      <div class="msg">
+        <h2 id="msgTitulo"></h2>
+        <p id="msgTexto"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="rodape">
+    <p><b>Como isso funciona:</b> a senha é transformada em hash SHA-1 aqui mesmo, no seu
+    navegador. Só os 5 primeiros caracteres do hash são enviados para a API pública
+    <a href="https://haveibeenpwned.com" target="_blank" rel="noopener">Have I Been Pwned</a>,
+    que devolve uma lista de sufixos — a comparação final acontece localmente. A senha
+    completa, e o hash completo, nunca saem desta página.</p>
+    <p style="margin-top:10px;">Parte do projeto <b>VerificaSenha</b> —
+    <a href="https://github.com/0taviosilv4/verificasenha" target="_blank" rel="noopener">código-fonte e versão de linha de comando em Java</a>.</p>
+  </div>
+</div>
+
+<script>
+async function sha1Hex(texto) {
+  const dados = new TextEncoder().encode(texto);
+  const buffer = await crypto.subtle.digest('SHA-1', dados);
+  return Array.from(new Uint8Array(buffer))
+    .map(b => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+}
+
+const SENHAS_FRACAS_DEMO = [
+  "123456","password","123456789","qwerty","12345678","111111","123123",
+  "abc123","admin","letmein","welcome","monkey","dragon","iloveyou","senha",
+  "brasil","12345","1234567","football","sunshine","senha123"
+];
+let hashesDemo = null;
+async function carregarDemo() {
+  if (hashesDemo) return hashesDemo;
+  hashesDemo = new Set(await Promise.all(SENHAS_FRACAS_DEMO.map(sha1Hex)));
+  return hashesDemo;
+}
+
+function avaliarForca(senha) {
+  let pontos = 0;
+  if (senha.length >= 12) pontos++;
+  if (/[A-Z]/.test(senha)) pontos++;
+  if (/[a-z]/.test(senha)) pontos++;
+  if (/[0-9]/.test(senha)) pontos++;
+  if (/[^A-Za-z0-9]/.test(senha)) pontos++;
+  const rotulos = ["Muito fraca","Muito fraca","Fraca","Média","Boa","Forte"];
+  const cores = ["#D98A2B","#D98A2B","#D98A2B","#C9A227","#2F6F6B","#2F6F6B"];
+  return { pontos, rotulo: rotulos[pontos], cor: cores[pontos] };
+}
+
+async function verificarOnline(hash) {
+  const prefixo = hash.slice(0, 5);
+  const sufixoAlvo = hash.slice(5);
+  const resp = await fetch('https://api.pwnedpasswords.com/range/' + prefixo, {
+    headers: { 'Add-Padding': 'true' }
+  });
+  if (!resp.ok) throw new Error('status ' + resp.status);
+  const texto = await resp.text();
+  for (const linha of texto.split('\n')) {
+    const [sufixo, contagem] = linha.trim().split(':');
+    if (sufixo && sufixo.toUpperCase() === sufixoAlvo) {
+      const n = parseInt(contagem, 10);
+      if (n > 0) return { vazada: true, vezes: n, origem: 'API Have I Been Pwned' };
+    }
+  }
+  return { vazada: false, vezes: 0, origem: 'API Have I Been Pwned' };
+}
+
+async function verificarOffline(hash) {
+  const base = await carregarDemo();
+  return {
+    vazada: base.has(hash),
+    vezes: -1,
+    origem: 'base de demonstração offline'
+  };
+}
+
+const campoSenha = document.getElementById('senha');
+const btnChecar = document.getElementById('btnChecar');
+const forcaTexto = document.getElementById('forcaTexto');
+const forcaBarra = document.getElementById('forcaBarra');
+const carregando = document.getElementById('carregando');
+const resultadoBox = document.getElementById('resultado');
+const selo = document.getElementById('selo');
+const msgTitulo = document.getElementById('msgTitulo');
+const msgTexto = document.getElementById('msgTexto');
+
+campoSenha.addEventListener('input', () => {
+  const senha = campoSenha.value;
+  resultadoBox.classList.remove('mostrar');
+  if (!senha) { forcaTexto.textContent = ''; forcaBarra.style.width = '0%'; return; }
+  const f = avaliarForca(senha);
+  forcaTexto.textContent = 'Força: ' + f.rotulo;
+  forcaBarra.style.width = (f.pontos / 5 * 100) + '%';
+  forcaBarra.style.background = f.cor;
+});
+
+btnChecar.addEventListener('click', async () => {
+  const senha = campoSenha.value;
+  if (!senha) { campoSenha.focus(); return; }
+
+  btnChecar.disabled = true;
+  carregando.classList.add('mostrar');
+  resultadoBox.classList.remove('mostrar');
+
+  const hash = await sha1Hex(senha);
+  let r;
+  try {
+    r = await verificarOnline(hash);
+  } catch (e) {
+    r = await verificarOffline(hash);
+  }
+
+  carregando.classList.remove('mostrar');
+  btnChecar.disabled = false;
+  resultadoBox.classList.add('mostrar');
+
+  if (r.vazada) {
+    selo.className = 'selo vazada';
+    selo.textContent = 'VAZADA';
+    msgTitulo.textContent = 'Essa senha já apareceu em vazamentos.';
+    msgTexto.textContent = (r.vezes > 0 ? 'Encontrada ' + r.vezes.toLocaleString('pt-BR') + ' vez(es). ' : '') +
+      'Troque-a em todos os lugares onde você a usa, e evite reutilizá-la. (' + r.origem + ')';
+  } else {
+    selo.className = 'selo segura';
+    selo.textContent = 'OK';
+    msgTitulo.textContent = 'Não encontrada na base consultada.';
+    msgTexto.textContent = 'Bom sinal — mas isso não garante segurança total. (' + r.origem + ')';
+  }
+});
+
+campoSenha.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') btnChecar.click();
+});
+</script>
+</body>
+</html>
